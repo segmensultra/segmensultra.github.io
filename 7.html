@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Prediktor Sic Bo</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            background-color: #f5f5f5;
+            margin: 0;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+            padding: 20px;
+        }
+        
+        h1 {
+            text-align: center;
+            color: #2c3e50;
+        }
+        
+        .input-section {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            justify-content: center;
+        }
+        
+        .dice-input {
+            width: 60px;
+            height: 60px;
+            font-size: 24px;
+            text-align: center;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+        }
+        
+        .btn-group {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            margin-bottom: 20px;
+        }
+        
+        button {
+            padding: 10px 15px;
+            background-color: #3498db;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        
+        button:hover {
+            background-color: #2980b9;
+        }
+        
+        .result-box {
+            text-align: center;
+            padding: 20px;
+            margin: 20px 0;
+            background-color: #ecf0f1;
+            border-radius: 8px;
+        }
+        
+        .prediction {
+            font-size: 28px;
+            font-weight: bold;
+            margin: 10px 0;
+            color: #e74c3c;
+        }
+        
+        .big {
+            color: #27ae60;
+        }
+        
+        .small {
+            color: #e74c3c;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+        
+        th, td {
+            padding: 10px;
+            text-align: center;
+            border-bottom: 1px solid #ddd;
+        }
+        
+        th {
+            background-color: #3498db;
+            color: white;
+        }
+        
+        .correct {
+            color: #27ae60;
+        }
+        
+        .incorrect {
+            color: #e74c3c;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Prediktor Sic Bo</h1>
+        
+        <div class="input-section">
+            <input type="number" id="dice1" class="dice-input" min="1" max="6" placeholder="1" value="2">
+            <input type="number" id="dice2" class="dice-input" min="1" max="6" placeholder="2" value="4">
+            <input type="number" id="dice3" class="dice-input" min="1" max="6" placeholder="3" value="6">
+        </div>
+        
+        <div class="btn-group">
+            <button onclick="predict()">Prediksi</button>
+            <button onclick="randomDice()">Acak Dadu</button>
+            <button onclick="clearHistory()">Reset</button>
+        </div>
+        
+        <div class="result-box">
+            <h2>Hasil Prediksi</h2>
+            <div class="prediction" id="predictionResult">-</div>
+            <p id="predictionDetail">Masukkan angka dadu untuk prediksi</p>
+        </div>
+        
+        <h2>Riwayat</h2>
+        <table id="historyTable">
+            <thead>
+                <tr>
+                    <th>No</th>
+                    <th>Dadu</th>
+                    <th>Hasil</th>
+                    <th>Prediksi</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                <!-- Akan diisi oleh JavaScript -->
+            </tbody>
+        </table>
+    </div>
+
+    <script>
+        let history = [];
+        
+        function predict() {
+            const dice1 = parseInt(document.getElementById('dice1').value);
+            const dice2 = parseInt(document.getElementById('dice2').value);
+            const dice3 = parseInt(document.getElementById('dice3').value);
+            
+            // Validasi input
+            if ([dice1, dice2, dice3].some(d => d < 1 || d > 6 || isNaN(d))) {
+                alert("Masukkan angka dadu yang valid (1-6)");
+                return;
+            }
+            
+            const total = dice1 + dice2 + dice3;
+            const result = total >= 11 ? "Besar" : "Kecil";
+            
+            // Simpan ke history
+            history.unshift({
+                id: Date.now(),
+                dice: [dice1, dice2, dice3],
+                actual: result,
+                prediction: null,
+                verified: null
+            });
+            
+            // Buat prediksi
+            makePrediction();
+        }
+        
+        function makePrediction() {
+            if (history.length === 0) return;
+            
+            const current = history[0];
+            const dice1 = current.dice[0];
+            const dice2 = current.dice[1];
+            const dice3 = current.dice[2];
+            const total = dice1 + dice2 + dice3;
+            
+            // Prediksi sederhana berdasarkan angka yang keluar
+            let prediction;
+            let reason;
+            
+            if (dice1 === dice2 && dice2 === dice3) {
+                // Jika triple
+                prediction = total >= 11 ? "Besar" : "Kecil";
+                reason = "Triple angka " + dice1;
+            } 
+            else if (dice1 === dice2 || dice2 === dice3 || dice1 === dice3) {
+                // Jika ada double
+                const dominant = dice1 === dice2 ? dice1 : dice3;
+                prediction = dominant >= 4 ? "Besar" : "Kecil";
+                reason = "Dua angka " + dominant + " sama";
+            }
+            else {
+                // Jika tidak ada pola khusus
+                const avg = total / 3;
+                prediction = avg >= 3.5 ? "Besar" : "Kecil";
+                reason = "Rata-rata " + avg.toFixed(1);
+            }
+            
+            // Update prediksi di history
+            current.prediction = prediction;
+            
+            // Tampilkan hasil
+            displayPrediction(current);
+            updateHistoryTable();
+        }
+        
+        function displayPrediction(data) {
+            const predictionElement = document.getElementById('predictionResult');
+            predictionElement.textContent = data.prediction;
+            predictionElement.className = `prediction ${data.prediction.toLowerCase()}`;
+            
+            document.getElementById('predictionDetail').textContent = 
+                `Dadu: ${data.dice.join("-")} (Total: ${data.dice.reduce((a,b) => a+b, 0)}) | Pola: ${data.prediction === "Besar" ? "≥11" : "≤10"}`;
+        }
+        
+        function verifyPrediction(id, isCorrect) {
+            const index = history.findIndex(item => item.id === id);
+            if (index !== -1) {
+                history[index].verified = isCorrect;
+                updateHistoryTable();
+            }
+        }
+        
+        function updateHistoryTable() {
+            const tableBody = document.querySelector('#historyTable tbody');
+            tableBody.innerHTML = '';
+            
+            history.slice(0, 10).forEach((item, index) => {
+                const row = document.createElement('tr');
+                
+                // Nomor
+                const numCell = document.createElement('td');
+                numCell.textContent = index + 1;
+                row.appendChild(numCell);
+                
+                // Dadu
+                const diceCell = document.createElement('td');
+                diceCell.textContent = item.dice.join('-');
+                row.appendChild(diceCell);
+                
+                // Hasil Aktual
+                const resultCell = document.createElement('td');
+                resultCell.textContent = item.actual;
+                row.appendChild(resultCell);
+                
+                // Prediksi
+                const predCell = document.createElement('td');
+                predCell.textContent = item.prediction || '-';
+                row.appendChild(predCell);
+                
+                // Status
+                const statusCell = document.createElement('td');
+                if (item.verified === true) {
+                    statusCell.textContent = 'Benar';
+                    statusCell.className = 'correct';
+                } else if (item.verified === false) {
+                    statusCell.textContent = 'Salah';
+                    statusCell.className = 'incorrect';
+                } else if (item.prediction) {
+                    statusCell.innerHTML = `
+                        <button onclick="verifyPrediction(${item.id}, true)" style="color:green">✓</button>
+                        <button onclick="verifyPrediction(${item.id}, false)" style="color:red">✗</button>
+                    `;
+                } else {
+                    statusCell.textContent = '-';
+                }
+                row.appendChild(statusCell);
+                
+                tableBody.appendChild(row);
+            });
+        }
+        
+        function randomDice() {
+            document.getElementById('dice1').value = Math.floor(Math.random() * 6) + 1;
+            document.getElementById('dice2').value = Math.floor(Math.random() * 6) + 1;
+            document.getElementById('dice3').value = Math.floor(Math.random() * 6) + 1;
+            predict();
+        }
+        
+        function clearHistory() {
+            if (confirm("Apakah Anda yakin ingin menghapus semua riwayat?")) {
+                history = [];
+                updateHistoryTable();
+                document.getElementById('predictionResult').textContent = '-';
+                document.getElementById('predictionResult').className = 'prediction';
+                document.getElementById('predictionDetail').textContent = 'Masukkan angka dadu untuk prediksi';
+            }
+        }
+    </script>
+</body>
+</html>
